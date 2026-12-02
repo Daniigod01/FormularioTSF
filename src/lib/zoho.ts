@@ -121,16 +121,45 @@ export const modoPrueba = () => !process.env.ZOHO_REFRESH_TOKEN;
 
 const CAMPOS_EMPRESA_LECTURA = Object.values(E).join(",");
 
-/** Empresa por NIT exacto. null si no existe. */
-export async function buscarEmpresaPorNit(nit: string): Promise<Record<string, unknown> | null> {
-  const criterio = encodeURIComponent(`(${E.nit}:equals:${nit})`);
-  const { res, data } = await zoho("GET", `${MODULO_EMPRESA}/search?criteria=${criterio}&fields=${CAMPOS_EMPRESA_LECTURA}`);
-  if (res.status === 204) return null;
-  if (!res.ok) throw new Error(`Zoho no permitió buscar la empresa (${data?.code ?? res.status})`);
-  // «equals» en Zoho se comporta como «contiene»: se confirma la coincidencia exacta
-  const fila = (data?.data ?? []).find((x: Record<string, unknown>) => String(x[E.nit]) === nit);
-  return fila ?? null;
+/**
+ * ¿El NIT guardado en el CRM es el mismo que escribió la empresa?
+ * En Empresa Giz hay NIT guardados con espacios, puntos, comas o con el DV pegado
+ * ("9 0 0 7 3 1 7 4 7", "900.979.918", "860,090,915 -9", "9 0 0 9 8 4 3 3 4 1").
+ */
+export function mismoNit(guardado: unknown, nit: string, dv = ""): boolean {
+  const g = normalizarNit(String(guardado ?? ""));
+  if (!g || !nit) return false;
+  if (g === nit) return true;
+  // Uno de los dos trae el DV pegado al final (sin guion)
+  const [largo, corto] = g.length > nit.length ? [g, nit] : [nit, g];
+  if (largo.length !== corto.length + 1 || !largo.startsWith(corto) || corto.length < 8) return false;
+  return !dv || largo.endsWith(dv);
 }
+
+/** Empresa por NIT. Si hay varias (duplicados viejos), se usa la más antigua. null si no existe. */
+export async function buscarEmpresaPorNit(nit: string, dv = ""): Promise<Record<string, unknown> | null> {
+  // 1. Búsqueda rápida por NIT exacto
+  const criterio = encodeURIComponent(`(${E.nit}:equals:${nit})`);
+  const { res, data } = await zoho("GET", `${MODULO_EMPRESA}/search?criteria=${criterio}&fields=${CAMPOS_EMPRESA_LECTURA},Created_Time`);
+  if (!res.ok && res.status !== 204) throw new Error(`Zoho no permitió buscar la empresa (${data?.code ?? res.status})`);
+  const exactas = ((res.status === 204 ? [] : data?.data) ?? []) as Record<string, unknown>[];
+  const exacta = exactas.filter((x) => String(x[E.nit]) === nit).sort(porAntiguedad)[0];
+  if (exacta) return exacta;
+
+  // 2. Si no aparece, se revisan todas las empresas comparando el NIT sin espacios, puntos ni DV
+  for (let pagina = 1; pagina <= 25; pagina++) {
+    const r = await zoho("GET", `${MODULO_EMPRESA}?fields=${CAMPOS_EMPRESA_LECTURA},Created_Time&per_page=200&page=${pagina}&sort_by=Created_Time&sort_order=asc`);
+    if (r.res.status === 204) break;
+    if (!r.res.ok) throw new Error(`Zoho no permitió listar empresas (${r.data?.code ?? r.res.status})`);
+    const fila = (r.data?.data ?? []).find((x: Record<string, unknown>) => mismoNit(x[E.nit], nit, dv));
+    if (fila) return fila;
+    if (!r.data?.info?.more_records) break;
+  }
+  return null;
+}
+
+const porAntiguedad = (a: Record<string, unknown>, b: Record<string, unknown>) =>
+  String(a.Created_Time ?? "").localeCompare(String(b.Created_Time ?? ""));
 
 const fallo = (que: string, res: Response, fila: { code?: string; details?: { api_name?: string } } | undefined) =>
   `Zoho rechazó ${que}: ${fila?.code ?? res.status} ${fila?.details?.api_name ?? ""}`.trim();
@@ -144,7 +173,7 @@ export async function enviarAZoho(d: DatosEmpresa, r: Respuestas, dx: Diagnostic
     // 1. Empresa
     let idEmpresa: string;
     let empresaNueva = false;
-    const existente = await buscarEmpresaPorNit(nit);
+    const existente = await buscarEmpresaPorNit(nit, (d.dv ?? "").trim());
     if (existente) {
       idEmpresa = String(existente.id);
       const completar = camposParaCompletar(existente, nueva);
