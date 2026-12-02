@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+/* Títulos: Lemon Milk, la misma fuente del sitio de Talento Sin Fronteras. Si no carga, se usa Montserrat negrita. */
+@font-face {
+  font-family: "Lemon Milk";
+  src: url("https://talentosinfronteras.fundacioncolombiaincluyente.org/_astro/LEMONMILK-Bold.DEbAwsUo.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  /* Paleta del sitio talentosinfronteras.fundacioncolombiaincluyente.org */
+  --petroleo: #073e48;
+  --teal: #0b7285;
+  --terracota: #b24a34;
+  --terracota-osc: #9c3f2c;
+  --amarillo: #f8ca2e;
+  --azul: #003399;
+  --crema: #faf6ee;
+  --arena: #efe6d4;
+  --texto: #262523;
+  --gris: #57534d;
+  --linea: rgba(38, 37, 35, 0.1);
+  --font-titulo: "Lemon Milk", "Montserrat", system-ui, sans-serif;
+  --font-texto: "Montserrat", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--crema);
+  color: var(--texto);
+  font-family: var(--font-texto);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--amarillo); color: var(--petroleo); }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.sobre-oscuro :focus-visible { outline-color: var(--amarillo); }
+
+/* ---------- Piezas del estilo TSF ---------- */
+.titulo { font-family: var(--font-titulo); font-weight: 700; text-transform: uppercase; line-height: 1.06; letter-spacing: 0.01em; }
+.eyebrow { display: flex; align-items: center; gap: 10px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.eyebrow::before { content: ""; width: 26px; height: 2px; background: currentColor; flex: none; }
+.tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 18px; box-shadow: 0 1px 2px rgba(38, 37, 35, 0.04); }
+.franja { position: relative; background: var(--amarillo); }
+.franja::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 12px;
+  background: radial-gradient(circle at 8px 12px, var(--amarillo) 8px, transparent 8.5px) repeat-x;
+  background-size: 16px 12px;
+}
+.btn-prim {
+  display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; background: var(--terracota); color: #fff;
+  padding: 15px 30px; font-weight: 800; font-size: 0.88rem; letter-spacing: 0.06em; text-transform: uppercase;
+  transition: background 0.15s, transform 0.1s; cursor: pointer; border: 0;
+}
+.btn-prim:hover { background: var(--terracota-osc); }
+.btn-prim:active { transform: translateY(1px); }
+.btn-prim:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-sec {
+  display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; border: 2px solid var(--petroleo); color: var(--petroleo);
+  background: transparent; padding: 13px 26px; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+}
+.btn-sec:hover { background: var(--arena); }
+.campo-input {
+  width: 100%; padding: 13px 16px; border: 1.5px solid var(--linea); border-radius: 12px; font: inherit; font-size: 0.97rem;
+  background: var(--crema); color: var(--texto); transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.campo-input:focus { outline: none; border-color: var(--teal); background: #fff; box-shadow: 0 0 0 4px rgba(11, 114, 133, 0.12); }
+.campo-input[aria-invalid="true"] { border-color: var(--terracota); background: #fff4f1; }
+
+/* Opciones de la escala: píldoras que se pintan del color del componente (--c) */
+.opcion { position: relative; cursor: pointer; display: block; }
+.opcion input { position: absolute; opacity: 0; pointer-events: none; }
+.opcion span {
+  display: block; text-align: center; border: 1.5px solid var(--linea); border-radius: 999px; padding: 10px 8px;
+  font-size: 0.85rem; font-weight: 700; background: var(--crema); transition: all 0.15s;
+}
+.opcion:hover span { border-color: var(--c); }
+.opcion input:checked + span { background: var(--c); border-color: var(--c); color: #fff; }
+.opcion input:focus-visible + span { box-shadow: 0 0 0 4px rgba(11, 114, 133, 0.25); }
+
+.puntos-fondo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.35; pointer-events: none; }
+
+.nivel-Inicial { background: #fde3dc; color: #8a2f1d; }
+.nivel-En { background: #fff1c2; color: #6b5100; }
+.nivel-Intermedio { background: #d6eef2; color: #07505d; }
+.nivel-Avanzado { background: var(--petroleo); color: #fff; }
+
+input[type="checkbox"] { accent-color: var(--terracota); width: 1.25rem; height: 1.25rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
