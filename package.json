@@ -8,9 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "test:puntaje": "tsx scripts/test-puntaje.ts",
-    "test:zoho": "tsx scripts/test-zoho.ts"
+    "test:zoho": "tsx scripts/test-zoho.ts",
+    "test:plan": "tsx scripts/test-plan.tsx"
   },
   "dependencies": {
+    "@react-pdf/renderer": "^4.9.2",
     "next": "16.3.5",
     "react": "19.2.8",
     "react-dom": "19.2.8"

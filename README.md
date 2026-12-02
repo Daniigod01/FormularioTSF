@@ -93,9 +93,21 @@ Mientras prueba, puede poner `MOSTRAR_DETALLE_ERROR=1`: así ve en pantalla el e
 | `src/lib/zoho.ts` | Conexión OAuth y creación de registros |
 | `src/app/api/enviar/route.ts` | Endpoint que recibe el formulario |
 | `src/app/page.tsx` | Interfaz paso a paso |
+| `src/lib/plan-trabajo/` | PDF del plan: campos de Zoho (`config.ts`), armado de datos y documento |
+| `src/app/api/pdf/plan/route.tsx` | Ruta que genera el PDF |
 | `src/app/globals.css` | Estilo Talento Sin Fronteras: colores, tipografía y botones |
+
+## PDF del plan de trabajo
+
+En cada registro de **Planes Giz**, el botón **Generar plan de trabajo (PDF)** abre el plan con el formato del programa. La ruta es `/api/pdf/plan`. Para configurarlo y probarlo, vea [docs/pdf-plan-de-trabajo.md](docs/pdf-plan-de-trabajo.md).
+
+Necesita una variable más en Vercel: `PDF_ACCESS_KEY`.
+
+```bash
+npm run test:plan   # genera /tmp/plan-demo.pdf y /tmp/plan-vacio.pdf con datos de ejemplo
+```
 
 ## Pendiente
 
 - Validar con el programa el texto de la autorización de datos (Ley 1581 de 2012). Está marcado en `page.tsx`.
-- Agregar el PDF del plan de trabajo con un clic (`/api/pdf/plan`), como en psicosocial.
+- (Opcional) Agregar el logo de TSF en `assets/logos/tsf.png` para el encabezado del PDF.
