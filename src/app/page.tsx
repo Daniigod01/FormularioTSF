@@ -111,18 +111,20 @@ export default function Home() {
   const encabezado = (
     <header className="sobre-oscuro sticky top-0 z-30 bg-[var(--petroleo)] shadow-[0_2px_0_rgba(0,0,0,.06)]">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3 sm:px-6">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center rounded-[10px] bg-white px-3 py-1.5">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <span className="logo-caja">
             {logoTsfOk ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img data-logo="tsf" src={LOGO_TSF} alt="Talento Sin Fronteras" className="h-7 w-auto sm:h-8" onError={() => setLogoTsfOk(false)} />
+              <img data-logo="tsf" src={LOGO_TSF} alt="Talento Sin Fronteras" onError={() => setLogoTsfOk(false)} />
             ) : (
-              <span className="titulo text-[0.9rem] text-[var(--teal)]">Talento <span className="text-[var(--terracota)]">Sin Fronteras</span></span>
+              <span className="titulo text-[0.8rem] leading-tight text-[var(--teal)]">Talento <span className="text-[var(--terracota)]">Sin Fronteras</span></span>
             )}
           </span>
           {logoFciOk && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img data-logo="fci" src={LOGO_FCI} alt="Fundación Colombia Incluyente" className="hidden h-9 w-auto sm:block" onError={() => setLogoFciOk(false)} />
+            <span className="logo-caja">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img data-logo="fci" src={LOGO_FCI} alt="Fundación Colombia Incluyente" onError={() => setLogoFciOk(false)} />
+            </span>
           )}
         </div>
         {idxForm >= 0 && (

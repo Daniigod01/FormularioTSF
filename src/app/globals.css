@@ -95,3 +95,14 @@ input[type="checkbox"] { accent-color: var(--terracota); width: 1.25rem; height:
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Logos del encabezado: misma caja blanca y misma altura para TSF y FCI */
+.logo-caja {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 44px; padding: 0 12px; border-radius: 10px; background: #fff;
+}
+.logo-caja img { height: 30px; width: auto; max-width: 120px; object-fit: contain; }
+@media (min-width: 640px) {
+  .logo-caja { height: 52px; padding: 0 16px; }
+  .logo-caja img { height: 36px; max-width: 150px; }
+}
