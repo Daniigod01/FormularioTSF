@@ -85,6 +85,14 @@ export const SECTORES = [
   "Finanzas", "Minas y energía", "Salud", "Servicios", "Tecnología y telecomunicaciones", "Transporte",
 ] as const;
 
+/** Opción extra del formulario: la empresa escribe su sector en «sectorOtro». */
+export const SECTOR_OTRO = "Otro";
+
+/** Sector que se guarda: el de la lista o, si eligió «Otro», el que escribió. */
+export function sectorFinal(d: Pick<DatosEmpresa, "sector" | "sectorOtro">): string {
+  return d.sector === SECTOR_OTRO ? String(d.sectorOtro ?? "").trim().replace(/\s+/g, " ").slice(0, 100) : d.sector;
+}
+
 /** Lista «Rango de empleados» de Empresa Giz. */
 export const RANGOS_EMPLEADOS = ["1 a 10", "11 a 50", "51 a 200", "Más de 200"] as const;
 
@@ -93,6 +101,8 @@ export interface DatosEmpresa {
   nit: string;
   dv: string;
   sector: string;
+  /** Solo si sector = «Otro». */
+  sectorOtro: string;
   direccion: string;
   ciudad: string;
   rangoEmpleados: string;
@@ -105,7 +115,7 @@ export interface DatosEmpresa {
 export type Respuestas = Record<string, number>;
 
 export const DATOS_VACIOS: DatosEmpresa = {
-  empresa: "", nit: "", dv: "", sector: "", direccion: "", ciudad: "", rangoEmpleados: "", contacto: "", cargo: "", telefono: "", correo: "",
+  empresa: "", nit: "", dv: "", sector: "", sectorOtro: "", direccion: "", ciudad: "", rangoEmpleados: "", contacto: "", cargo: "", telefono: "", correo: "",
 };
 
 /** Deja solo dígitos del NIT (quita puntos, guiones y el DV si lo pegaron con guion). */
@@ -124,7 +134,13 @@ export function validarEmpresa(d: DatosEmpresa): ErroresEmpresa {
   const nit = normalizarNit(d.nit);
   if (d.nit && (nit.length < 6 || nit.length > 15)) e.nit = "NIT no válido";
   if (d.dv && !/^\d$/.test(d.dv.trim())) e.dv = "Un dígito";
-  if (d.sector && !(SECTORES as readonly string[]).includes(d.sector)) e.sector = "Elija una opción de la lista";
+  if (d.sector && d.sector !== SECTOR_OTRO && !(SECTORES as readonly string[]).includes(d.sector)) e.sector = "Elija una opción de la lista";
+  if (d.sector === SECTOR_OTRO) {
+    const otro = String(d.sectorOtro ?? "").trim();
+    if (!otro) e.sectorOtro = "Escriba el sector";
+    else if (otro.length < 3) e.sectorOtro = "Escriba el sector completo";
+    else if (otro.length > 100) e.sectorOtro = "Máximo 100 caracteres";
+  }
   if (d.rangoEmpleados && !(RANGOS_EMPLEADOS as readonly string[]).includes(d.rangoEmpleados)) e.rangoEmpleados = "Elija una opción de la lista";
   if (d.correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.correo.trim())) e.correo = "Correo no válido";
   if (d.telefono && d.telefono.replace(/[^0-9]/g, "").length < 7) e.telefono = "Teléfono no válido";

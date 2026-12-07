@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
-  COMPONENTES, DATOS_VACIOS, OPCIONES_ESCALA, RANGOS_EMPLEADOS, SECTORES, preguntasFaltantes, validarEmpresa,
+  COMPONENTES, DATOS_VACIOS, OPCIONES_ESCALA, RANGOS_EMPLEADOS, SECTORES, SECTOR_OTRO, preguntasFaltantes, validarEmpresa,
   type CodigoComponente, type DatosEmpresa, type ErroresEmpresa, type Respuestas,
 } from "@/lib/preguntas";
 import {
@@ -24,7 +24,7 @@ const LOGO_TSF = "https://talentosinfronteras.fundacioncolombiaincluyente.org/_a
 const LOGO_FCI = "https://talentosinfronteras.fundacioncolombiaincluyente.org/_astro/logo-fci.CrH4S1Ss_KfWlC.webp";
 
 const ETIQUETAS: Record<keyof DatosEmpresa, string> = {
-  empresa: "Nombre de la empresa", nit: "NIT", dv: "DV", sector: "Sector económico", direccion: "Dirección", ciudad: "Ciudad",
+  empresa: "Nombre de la empresa", nit: "NIT", dv: "DV", sector: "Sector económico", sectorOtro: "¿Cuál sector?", direccion: "Dirección", ciudad: "Ciudad",
   rangoEmpleados: "Número de personas empleadas", contacto: "Persona que responde", cargo: "Cargo", telefono: "Teléfono", correo: "Correo electrónico",
 };
 
@@ -309,7 +309,17 @@ export default function Home() {
                 </div>
                 {(errores.nit || errores.dv) && <p className="mt-1 text-[0.8rem] font-semibold text-[var(--terracota)]">{errores.nit || errores.dv}</p>}
               </div>
-              <Lista k="sector" opciones={SECTORES} empresa={empresa} errores={errores} setCampo={setCampo} />
+              <div>
+                <Lista k="sector" opciones={[...SECTORES, SECTOR_OTRO]} empresa={empresa} errores={errores} setCampo={setCampo} />
+                {empresa.sector === SECTOR_OTRO && (
+                  <div className="mt-2">
+                    <label className="sr-only" htmlFor="sectorOtro">{ETIQUETAS.sectorOtro}</label>
+                    <input id="sectorOtro" className="campo-input" maxLength={100} autoFocus placeholder="Escriba el sector de su empresa"
+                      value={empresa.sectorOtro} aria-invalid={!!errores.sectorOtro} onChange={(e) => setCampo("sectorOtro", e.target.value)} />
+                    {errores.sectorOtro && <p className="mt-1 text-[0.8rem] font-semibold text-[var(--terracota)]">{errores.sectorOtro}</p>}
+                  </div>
+                )}
+              </div>
               <Campo k="direccion" empresa={empresa} errores={errores} setCampo={setCampo} auto="street-address" />
               <Campo k="ciudad" empresa={empresa} errores={errores} setCampo={setCampo} auto="address-level2" />
               <Lista k="rangoEmpleados" className="sm:col-span-2" opciones={RANGOS_EMPLEADOS} empresa={empresa} errores={errores} setCampo={setCampo} />

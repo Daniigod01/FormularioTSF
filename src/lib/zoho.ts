@@ -9,7 +9,7 @@
  *
  * Sin ZOHO_REFRESH_TOKEN corre en modo prueba: no llama a Zoho y no guarda nada.
  */
-import { PREGUNTAS, type DatosEmpresa, type Respuestas, normalizarNit } from "./preguntas";
+import { PREGUNTAS, SECTORES, SECTOR_OTRO, type DatosEmpresa, type Respuestas, normalizarNit, sectorFinal } from "./preguntas";
 import type { Diagnostico } from "./puntaje";
 import { CAMPO_DIAGNOSTICO as D, CAMPO_EMPRESA as E, MODULO_DIAGNOSTICO, MODULO_EMPRESA } from "./zoho-campos";
 
@@ -27,7 +27,7 @@ export function construirEmpresa(d: DatosEmpresa, ahora: Date = new Date()): Rec
   const r: Record<string, unknown> = {
     [E.nit]: normalizarNit(d.nit),
     [E.empresa]: d.empresa,
-    [E.sector]: d.sector,
+    [E.sector]: sectorFinal(d),
     [E.direccion]: d.direccion,
     [E.ciudad]: d.ciudad,
     [E.rangoEmpleados]: d.rangoEmpleados,
@@ -119,6 +119,8 @@ async function zoho(metodo: "GET" | "POST" | "PUT", ruta: string, cuerpo?: unkno
 
 export const modoPrueba = () => !process.env.ZOHO_REFRESH_TOKEN;
 
+const SECTORES_ZOHO = new Set<string>(SECTORES);
+
 const CAMPOS_EMPRESA_LECTURA = Object.values(E).join(",");
 
 /**
@@ -164,6 +166,32 @@ const porAntiguedad = (a: Record<string, unknown>, b: Record<string, unknown>) =
 const fallo = (que: string, res: Response, fila: { code?: string; details?: { api_name?: string } } | undefined) =>
   `Zoho rechazó ${que}: ${fila?.code ?? res.status} ${fila?.details?.api_name ?? ""}`.trim();
 
+type FilaZoho = { code?: string; details?: { api_name?: string; id?: string } };
+
+/**
+ * Guarda la empresa (POST o PUT). Si la empresa escribió un sector propio («Otro») y la lista
+ * de Zoho no lo acepta, reintenta con «Otro» y, si tampoco, sin sector: nunca se pierde el diagnóstico.
+ */
+async function guardarEmpresa(metodo: "POST" | "PUT", ruta: string, registro: Record<string, unknown>) {
+  const intentos: Record<string, unknown>[] = [registro];
+  const sector = registro[E.sector];
+  if (typeof sector === "string" && sector && sector !== SECTOR_OTRO && !SECTORES_ZOHO.has(sector)) {
+    intentos.push({ ...registro, [E.sector]: SECTOR_OTRO });
+    const { [E.sector]: _omitido, ...sinSector } = registro;
+    void _omitido;
+    intentos.push(sinSector);
+  }
+  let ultimo!: { res: Response; fila: FilaZoho | undefined };
+  for (const cuerpo of intentos) {
+    const { res, data } = await zoho(metodo, ruta, { data: [cuerpo] });
+    const fila = data?.data?.[0] as FilaZoho | undefined;
+    ultimo = { res, fila };
+    if (res.ok && fila?.code === "SUCCESS") return ultimo;
+    if (fila?.details?.api_name !== E.sector) return ultimo; // otro error: no tiene que ver con el sector
+  }
+  return ultimo;
+}
+
 export async function enviarAZoho(d: DatosEmpresa, r: Respuestas, dx: Diagnostico): Promise<ResultadoEnvio> {
   if (modoPrueba()) return { ok: true, modoPrueba: true };
   try {
@@ -178,15 +206,13 @@ export async function enviarAZoho(d: DatosEmpresa, r: Respuestas, dx: Diagnostic
       idEmpresa = String(existente.id);
       const completar = camposParaCompletar(existente, nueva);
       if (Object.keys(completar).length) {
-        const { res, data } = await zoho("PUT", `${MODULO_EMPRESA}/${idEmpresa}`, { data: [completar] });
-        const fila = data?.data?.[0];
+        const { res, fila } = await guardarEmpresa("PUT", `${MODULO_EMPRESA}/${idEmpresa}`, completar);
         if (!res.ok || fila?.code !== "SUCCESS") console.error(fallo("la actualización de la empresa", res, fila)); // no detiene el envío
       }
     } else {
-      const { res, data } = await zoho("POST", MODULO_EMPRESA, { data: [nueva] });
-      const fila = data?.data?.[0];
+      const { res, fila } = await guardarEmpresa("POST", MODULO_EMPRESA, nueva);
       if (!res.ok || fila?.code !== "SUCCESS") return { ok: false, error: fallo("la empresa", res, fila) };
-      idEmpresa = fila.details?.id;
+      idEmpresa = String(fila.details?.id);
       empresaNueva = true;
     }
 

@@ -9,7 +9,7 @@ process.env.ZOHO_CLIENT_ID = "x";
 process.env.ZOHO_CLIENT_SECRET = "y";
 
 const datos: DatosEmpresa = {
-  empresa: "Empresa Demo SAS", nit: "900.123.456", dv: "7", sector: "Servicios", direccion: "Cra 1 # 2-3", ciudad: "Cúcuta",
+  empresa: "Empresa Demo SAS", nit: "900.123.456", dv: "7", sector: "Servicios", sectorOtro: "", direccion: "Cra 1 # 2-3", ciudad: "Cúcuta",
   rangoEmpleados: "11 a 50", contacto: "Ana Pérez", cargo: "Gerente", telefono: "3001234567", correo: "ana@demo.co",
 };
 const r: Respuestas = {};
